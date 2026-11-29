@@ -32,7 +32,7 @@ export async function importPatches(feed,{fetcher=fetch,translator=translate}={}
       try {
         item.translations[lang]={title:plainText(await translator(item.titleEn,'en',lang)),body:plainText(await translator(item.bodyEn,'en',lang))};
         if(lang==='ru'){item.titleRu=item.translations.ru.title;item.bodyRu=item.translations.ru.body;}
-      } catch { limited=true;break; }
+      } catch(error) { console.warn('Translation '+lang+': '+error.message);limited=true;break; }
     }
     if(limited)break;
   }
