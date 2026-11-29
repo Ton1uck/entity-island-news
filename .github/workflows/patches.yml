@@ -17,6 +17,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: translation-cache.json
+          key: translations-${{ github.run_id }}
+          restore-keys: translations-
       - run: node --test tests/*.test.mjs
       - run: node import-patches.mjs
       - name: Publish feed

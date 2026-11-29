@@ -1,3 +1,22 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const cachePath=new URL('./translation-cache.json',import.meta.url);
+let translationCache;
+async function cachedTranslation(url,fetcher) {
+  if(fetcher!==fetch)return fetcher(url,{signal:AbortSignal.timeout(20000),redirect:'error'});
+  if(!translationCache){try{const raw=await readFile(cachePath,'utf8');translationCache=raw.length<=2000000?JSON.parse(raw):{};}catch{translationCache={};}}
+  const key=createHash('sha256').update(url.href).digest('hex');
+  if(translationCache[key])return {ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:translationCache[key]}})};
+  const response=await fetcher(url,{signal:AbortSignal.timeout(20000),redirect:'error'});
+  if(!response.ok)return response;
+  const data=await response.json();
+  if(Number(data.responseStatus)===200 && !data.quotaFinished && typeof data.responseData?.translatedText==='string') {
+    translationCache[key]=data.responseData.translatedText;
+    while(Buffer.byteLength(JSON.stringify(translationCache))>1900000)delete translationCache[Object.keys(translationCache)[0]];
+    await writeFile(cachePath,JSON.stringify(translationCache));
+  }
+  return {ok:true,json:async()=>data};
+}
 export const languages = ['ru','en','fr','pt','es','ar','zh','de','sr','ko','ja'];
 export const maxBytes = 524288;
 export function validateFeed(feed) {
@@ -41,7 +60,7 @@ export async function translate(text, source, target, fetcher = fetch) {
     if (!segment.trim()) { output += segment; continue; }
     const url = new URL('https://api.mymemory.translated.net/get');
     url.searchParams.set('q',segment); url.searchParams.set('langpair',source+'|'+(target === 'zh' ? 'zh-CN' : target));
-    const response = await fetcher(url,{signal:AbortSignal.timeout(20000),redirect:'error'});
+    const response = await cachedTranslation(url,fetcher);
     if (!response.ok) throw Error('Сервис перевода недоступен: HTTP '+response.status);
     const data = await response.json();
     if (Number(data.responseStatus) !== 200 || data.quotaFinished || typeof data.responseData?.translatedText !== 'string') throw Error('Перевод остановлен: лимит MyMemory или ошибка сервиса. Черновик сохранён.');
