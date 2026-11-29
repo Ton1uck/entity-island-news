@@ -1,4 +1,22 @@
 {
   "version": 1,
-  "items": []
+  "items": [
+    {
+      "id": "dbd-55705675383956",
+      "type": "patch",
+      "published": "2026-11-16T16:42:44Z",
+      "titleEn": "10.3.0 Patch Notes",
+      "bodyEn": "Content\nNew Killer: The Terrifier\nPOWER: BAG OF TOYS \nHold the Ability Button to open the Bag of Toys and choose from 2 Toys. New Toys are randomly available each time the bag is opened. Closing the bag triggers a 10s cooldown. \nSPECIAL ITEMS: TOYS \nEach Toy is single-use. \nAcid Bottle \nHold Power Button to aim, then press Attack Button to throw an…",
+      "titleRu": "",
+      "bodyRu": "",
+      "url": "https://support.deadbydaylight.com/hc/en-us/articles/55705675383956-10-3-0-Patch-Notes",
+      "pinned": false,
+      "translations": {
+        "en": {
+          "title": "10.3.0 Patch Notes",
+          "body": "Content\nNew Killer: The Terrifier\nPOWER: BAG OF TOYS \nHold the Ability Button to open the Bag of Toys and choose from 2 Toys. New Toys are randomly available each time the bag is opened. Closing the bag triggers a 10s cooldown. \nSPECIAL ITEMS: TOYS \nEach Toy is single-use. \nAcid Bottle \nHold Power Button to aim, then press Attack Button to throw an…"
+        }
+      }
+    }
+  ]
 }
