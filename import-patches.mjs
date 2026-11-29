@@ -1,6 +1,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {languages,translate,validateFeed,plainText,maxBytes} from './news-core.mjs';
+import {importCodes} from './import-codes.mjs';
 const root='https://support.deadbydaylight.com';
 export async function importPatches(feed,{fetcher=fetch,translator=translate}={}) {
   validateFeed(feed);
@@ -69,6 +70,8 @@ export async function importPatches(feed,{fetcher=fetch,translator=translate}={}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   const current=JSON.parse(await readFile(new URL('./feed.json',import.meta.url),'utf8'));
   const result=await importPatches(current);
+  try { result.feed=await importCodes(result.feed); }
+  catch(error) { console.warn('Code check failed; previous codes retained: '+error.message); }
   await writeFile(new URL('./feed.json',import.meta.url),JSON.stringify(result.feed,null,2)+'\n');
   console.log(result.limited?'Патчи импортированы; недостающие переводы будут повторены позже.':'Импорт и переводы завершены.');
 }
