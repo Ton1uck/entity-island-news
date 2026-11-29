@@ -32,6 +32,7 @@ export function validateItem(item) {
   for (const [lang, text] of Object.entries(item.translations || {})) {
     if (!languages.includes(lang) || typeof text?.title !== 'string' || typeof text?.body !== 'string' || text.title.length > 500 || text.body.length > 12000) throw Error('Неверный перевод');
   }
+  for (const [lang,text] of Object.entries(item.fullTranslations || {})) if(!languages.includes(lang)||typeof text!=='string'||text.length>100000)throw Error('Неверный полный текст');
   return item;
 }
 export function mergeItem(feed, item) {

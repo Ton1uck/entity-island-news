@@ -19,10 +19,31 @@ export async function importPatches(feed,{fetcher=fetch,translator=translate}={}
     const url=new URL(article.html_url);
     if(url.origin!==root||!url.pathname.startsWith('/hc/'))throw Error('Неверная ссылка DBD');
     const id='dbd-'+article.id;
-    if(next.items.some(item=>item.id===id))continue;
     const full=plainText(article.body);
+    let saved=next.items.find(item=>item.id===id);
+    if(saved) {
+      if(!saved.fullTranslations) saved.fullTranslations={en:full};
+      continue;
+    }
     const excerpt=Array.from(full).slice(0,350).join('')+(full.length>350?'…':'');
-    next.items.unshift({id,type:'patch',published:article.created_at,titleEn:article.title,bodyEn:excerpt,titleRu:'',bodyRu:'',url:url.href,pinned:false,translations:{en:{title:article.title,body:excerpt}}});
+    next.items.unshift({id,type:'patch',published:article.created_at,titleEn:article.title,bodyEn:excerpt,titleRu:'',bodyRu:'',url:url.href,pinned:false,fullTranslations:{en:full},translations:{en:{title:article.title,body:excerpt}}});
+  }
+  for(const item of next.items.filter(item=>item.id.startsWith('dbd-')&&!item.officialTranslationsChecked)) {
+    try {
+      const translated=await fetcher(root+'/api/v2/help_center/articles/'+item.id.slice(4)+'/translations.json',{signal:AbortSignal.timeout(30000),redirect:'error'});
+      if(!translated.ok)continue;
+      const localized=await translated.json();
+      if(!Array.isArray(localized.translations))continue;
+      item.fullTranslations ||= {};
+      for(const variant of localized.translations) {
+        const lang=String(variant.locale||'').split('-')[0];
+        if(!variant.draft&&languages.includes(lang)&&typeof variant.body==='string') {
+          const body=plainText(variant.body);
+          if(body.length<=100000)item.fullTranslations[lang]=body;
+        }
+      }
+      item.officialTranslationsChecked=true;
+    }catch{ /* Keep the English original and retry official translations next time. */ }
   }
   let limited=false;
   for(const item of next.items.filter(item=>item.id.startsWith('dbd-'))) {

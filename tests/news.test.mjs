@@ -24,6 +24,13 @@ test('official importer keeps manual posts, translates, and never duplicates',as
  assert.equal(first.feed.items.length,2);assert.equal(first.feed.items[1].translations.fr.title,'fr:10.3.0 Patch Notes');
  const second=await importPatches(first.feed,{fetcher,translator});assert.equal(second.feed.items.length,2);
 });
+test('full patch preserves final paragraphs and official localized text',async()=>{
+ const body='<p>Start</p><p>'+('Content '.repeat(1000))+'</p><p>Last fix</p>';
+ const localizedFetcher=async url=>({ok:true,json:async()=>String(url).endsWith('/translations.json')?{translations:[{locale:'ja',draft:false,body:'<p>日本語</p>'}]}:{articles:[{...article,body}]}});
+ const result=await importPatches({version:1,items:[]},{fetcher:localizedFetcher,translator:async text=>text});
+ assert.ok(result.feed.items[0].fullTranslations.en.endsWith('Last fix'));
+ assert.equal(result.feed.items[0].fullTranslations.ja,'日本語');assert.ok(result.feed.items[0].bodyEn.length<400);
+});
 test('import survives translation outage but source outage leaves input unchanged',async()=>{
  const original={version:1,items:[item]};
  const result=await importPatches(original,{fetcher,translator:async()=>{throw Error('quota');}});
