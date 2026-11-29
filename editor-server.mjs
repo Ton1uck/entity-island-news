@@ -5,12 +5,15 @@ import {randomBytes} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {languages,translate,validateFeed,validateItem,mergeItem,maxBytes} from './news-core.mjs';
 import {importPatches} from './import-patches.mjs';
+import {importCodes} from './import-codes.mjs';
 const endpoint = 'repos/Ton1uck/entity-island-news/contents/feed.json';
 function gh(args, input) {
   return new Promise((resolve,reject)=>{
     const child = spawn(process.env.GH_PATH || 'gh',args,{windowsHide:true,stdio:['pipe','pipe','pipe']});
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
     let output='',error=''; const timeout=setTimeout(()=>child.kill(),30000);
-    child.stdout.on('data',chunk=>{output+=chunk;if(output.length>2000000)child.kill();});
+    child.stdout.on('data',chunk=>{output+=chunk;if(output.length>6000000)child.kill();});
     child.stderr.on('data',chunk=>{if(error.length<5000)error+=chunk;});
     child.on('error',()=>{clearTimeout(timeout);reject(Error('GitHub CLI не найден. Нужен установленный gh с авторизацией.'));});
     child.on('close',code=>{clearTimeout(timeout);if(code!==0)reject(Error('GitHub не принял запрос. Проверь gh auth status и доступ к репозиторию.'));else {try{resolve(JSON.parse(output));}catch{reject(Error('Неверный ответ GitHub'));}}});
@@ -21,6 +24,8 @@ export async function syncOfficial(github=gh,translator=translate) {
   const current=await github(['api',endpoint+'?ref=main']);
   const feed=validateFeed(JSON.parse(Buffer.from(current.content,'base64').toString('utf8')));
   const result=await importPatches(feed,{translator});
+  try { result.feed=await importCodes(result.feed); }
+  catch(error) { console.warn('Code check failed; previous codes retained: '+error.message); }
   if(JSON.stringify(result.feed)!==JSON.stringify(feed))await github(['api','--method','PUT',endpoint,'--input','-'],JSON.stringify({message:'Update official patches and translations',branch:'main',sha:current.sha,content:Buffer.from(JSON.stringify(result.feed,null,2)+'\n').toString('base64')}));
   return {limited:result.limited,count:result.feed.items.length};
 }
@@ -36,11 +41,13 @@ export function createEditor({github=gh,translator=translate}={}) {
         return res.end(await readFile(new URL('./editor.html',import.meta.url)));
       }
       if(req.method==='GET' && req.url==='/editor.js') {res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'});return res.end(await readFile(new URL('./editor.js',import.meta.url)));}
+      if(req.method==='GET' && req.url==='/news-preview.js') {res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'});return res.end(await readFile(new URL('./news-preview.js',import.meta.url)));}
       if(req.method==='GET' && req.url==='/api/session') return send(200,{token,languages});
       if(req.method!=='POST') return send(404,{error:'Не найдено'});
       if(req.headers.origin!==origin || req.headers['x-editor-token']!==token || !req.headers['content-type']?.startsWith('application/json')) return send(403,{error:'Доступ запрещён'});
-      let buffer='';for await(const chunk of req){buffer+=chunk;if(Buffer.byteLength(buffer)>maxBytes)return send(413,{error:'Слишком большой запрос'});}
-      const data=JSON.parse(buffer);
+      const buffers=[];let bytes=0;
+      for await(const chunk of req){bytes+=chunk.length;if(bytes>maxBytes)return send(413,{error:'Слишком большой запрос'});buffers.push(chunk);}
+      const data=JSON.parse(Buffer.concat(buffers).toString('utf8'));
       if(busy)return send(409,{error:'Дождись завершения предыдущего действия'});
       busy=true;
       try {
