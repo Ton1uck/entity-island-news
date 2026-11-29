@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {languages,translate,validateFeed,validateItem,mergeItem,maxBytes} from './news-core.mjs';
+import {importPatches} from './import-patches.mjs';
 const endpoint = 'repos/Ton1uck/entity-island-news/contents/feed.json';
 function gh(args, input) {
   return new Promise((resolve,reject)=>{
@@ -15,6 +16,13 @@ function gh(args, input) {
     child.on('close',code=>{clearTimeout(timeout);if(code!==0)reject(Error('GitHub не принял запрос. Проверь gh auth status и доступ к репозиторию.'));else {try{resolve(JSON.parse(output));}catch{reject(Error('Неверный ответ GitHub'));}}});
     child.stdin.on('error',()=>{});child.stdin.end(input || '');
   });
+}
+export async function syncOfficial(github=gh,translator=translate) {
+  const current=await github(['api',endpoint+'?ref=main']);
+  const feed=validateFeed(JSON.parse(Buffer.from(current.content,'base64').toString('utf8')));
+  const result=await importPatches(feed,{translator});
+  if(JSON.stringify(result.feed)!==JSON.stringify(feed))await github(['api','--method','PUT',endpoint,'--input','-'],JSON.stringify({message:'Update official patches and translations',branch:'main',sha:current.sha,content:Buffer.from(JSON.stringify(result.feed,null,2)+'\n').toString('base64')}));
+  return {limited:result.limited,count:result.feed.items.length};
 }
 export function createEditor({github=gh,translator=translate}={}) {
   const token=randomBytes(32).toString('hex'); let busy=false;
@@ -36,6 +44,7 @@ export function createEditor({github=gh,translator=translate}={}) {
       if(busy)return send(409,{error:'Дождись завершения предыдущего действия'});
       busy=true;
       try {
+        if(req.url==='/api/sync') return send(200,await syncOfficial(github,translator));
         if(req.url==='/api/translate') {
           if(!languages.includes(data.lang)||typeof data.title!=='string'||typeof data.body!=='string'||data.title.length>200||data.body.length>12000)throw Error('Неверный текст');
           return send(200,{title:await translator(data.title,'ru',data.lang),body:await translator(data.body,'ru',data.lang)});
@@ -57,4 +66,7 @@ export function createEditor({github=gh,translator=translate}={}) {
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   createEditor().listen(17388,'127.0.0.1',()=>console.log('Редактор: http://127.0.0.1:17388'));
+  let syncing=false;
+  async function refresh(){if(syncing)return;syncing=true;try{const result=await syncOfficial();console.log(result.limited?'Патчи обновлены, часть переводов ожидает квоты.':'Патчи и переводы обновлены.');}catch(error){console.warn(error.message);}finally{syncing=false;}}
+  refresh();setInterval(refresh,60*60*1000).unref();
 }
