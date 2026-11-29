@@ -7,54 +7,18 @@ label{display:block;margin:18px 0 6px}input,textarea,select,button{box-sizing:bo
 textarea{min-height:110px}button{cursor:pointer;margin-top:20px;background:#6c3c8b}input[type=checkbox]{width:auto}#preview{white-space:pre-wrap;padding:18px;background:#191a20;margin-top:20px;border-radius:10px}#status{color:#d2b2eb}
 </style>
 <h1>Новости Entity Island</h1>
-<p>Загрузи текущий feed.json перед добавлением публикаций. Готовую ленту сохрани в репозиторий.</p>
-<label for="file">Текущая лента</label><input id="file" type="file" accept=".json,application/json">
-<p id="status" role="status">Загружено 0 публикаций</p>
+<p>Новость автоматически переводится на языки приложения и публикуется в GitHub. Открывай редактор через «Открыть редактор.ps1».</p>
+<p>Бесплатный перевод MyMemory без ключа: 5000 символов в день на все языки вместе. Текст отправляется сервису перевода. При лимите готовые переводы и черновик сохраняются.</p>
+<p id="status" role="status">Подключение…</p>
 <form id="form">
 <label for="type">Тип</label><select id="type"><option value="news">Новость</option><option value="patch">Патч</option><option value="code">Бонус-код</option></select>
 <label for="ru">Заголовок на русском</label><input id="ru" maxlength="200" required>
 <label for="bodyRu">Текст на русском</label><textarea id="bodyRu" maxlength="12000"></textarea>
-<label for="en">Заголовок на английском</label><input id="en" maxlength="200">
-<label for="bodyEn">Текст на английском</label><textarea id="bodyEn" maxlength="12000"></textarea>
 <label for="code">Бонус-код</label><input id="code" maxlength="100">
 <label for="expires">Код действует до</label><input id="expires" type="datetime-local">
 <label for="url">Ссылка на источник</label><input id="url" type="url" placeholder="https://">
 <label><input id="pinned" type="checkbox"> Закрепить публикацию</label>
 <button type="button" id="show">Предпросмотр</button><div id="preview" hidden></div>
-<button type="submit">Добавить и скачать ленту</button>
+<button type="submit" id="publish">Перевести и опубликовать</button>
 </form>
-<script>
-const byId=id=>document.getElementById(id);
-let feed={version:1,items:[]};
-byId('file').onchange=async event=>{
- try{
-  const file=event.target.files[0];if(!file)return;
-  if(file.size>524288)throw Error('Файл слишком большой');
-  const data=JSON.parse(await file.text());
-  if(data.version!==1||!Array.isArray(data.items)||data.items.length>100)throw Error('Неверный формат ленты');
-  feed=data;byId('status').textContent='Загружено '+feed.items.length+' публикаций';
- }catch(error){byId('status').textContent=error.message}
-};
-byId('show').onclick=()=>{
- byId('preview').hidden=false;
- byId('preview').textContent=byId('ru').value+'\n\n'+byId('bodyRu').value+'\n\n'+byId('code').value;
-};
-byId('form').onsubmit=event=>{
- event.preventDefault();
- if(feed.items.length>=100){byId('status').textContent='В ленте уже 100 публикаций';return}
- const url=byId('url').value.trim();
- if(url&&(!url.startsWith('https://')||new URL(url).username)){byId('status').textContent='Используй HTTPS-ссылку';return}
- const item={id:crypto.randomUUID(),type:byId('type').value,published:new Date().toISOString(),
- titleRu:byId('ru').value.trim(),titleEn:byId('en').value.trim(),
- bodyRu:byId('bodyRu').value.trim(),bodyEn:byId('bodyEn').value.trim(),
- code:byId('code').value.trim(),url,pinned:byId('pinned').checked,
- expires:byId('expires').value?new Date(byId('expires').value).toISOString():''};
- if(!item.titleRu){byId('status').textContent='Заполни заголовок';return}
- const next={version:1,items:[item,...feed.items]};
- const blob=new Blob([JSON.stringify(next,null,2)],{type:'application/json'});
- const link=document.createElement('a'),objectUrl=URL.createObjectURL(blob);
- link.href=objectUrl;link.download='feed.json';link.click();
- setTimeout(()=>URL.revokeObjectURL(objectUrl),10000);
- feed=next;byId('status').textContent='Скачана лента из '+feed.items.length+' публикаций. Сохрани её на GitHub.';
-};
-</script></html>
+<script src="/editor.js" defer></script></html>
