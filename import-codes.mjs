@@ -3,8 +3,19 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 const runFile = promisify(execFile);
 const dexerto = 'https://www.dexerto.com/dead-by-daylight/how-to-redeem-dead-by-deadlight-codes-1664016/';
+const nightlight = 'https://nightlight.gg/codes';
 
-export function parseDexerto(html) {
+function dexertoExpiry(text, now) {
+  if (/^[a-z]+ \d{1,2},? \d{4}$/i.test(text)) return Date.parse(text + ' UTC');
+  const date = /^([a-z]+) (\d{1,2})$/i.exec(text);
+  if (!date) return Date.parse(text);
+  const year = now.getUTCFullYear();
+  return [year, year + 1, year - 1]
+    .map(candidate => Date.parse(date[1] + ' ' + date[2] + ', ' + candidate + ' UTC'))
+    .sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
+}
+
+export function parseDexerto(html, now = new Date()) {
   const table = [...html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)]
     .map(match => match[0]).find(table => /Expiry Date/i.test(table) && /Reward/i.test(table));
   if (!table) throw Error('Dexerto changed table format');
@@ -13,9 +24,10 @@ export function parseDexerto(html) {
   for (const [row] of rows) {
     const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(match => match[1]);
     if (!cells.length) continue;
-    const code = plainText(cells[0].match(/<strong[^>]*>([\s\S]*?)<\/strong>/i)?.[1] || '').trim();
+    const label = cells[0].match(/<strong[^>]*>([\s\S]*?)<\/strong>/i)?.[1] || '';
+    const code = plainText(label.replace(/<span\b[^>]*>\s*NEW\s*<\/span>/gi, '')).replace(/\s+NEW$/i, '');
     const title = plainText(cells[1] || '').trim();
-    const expires = Date.parse(plainText(cells[2] || '').trim());
+    const expires = dexertoExpiry(plainText(cells[2] || ''), now);
     if (!/^[a-z0-9_-]{1,100}$/i.test(code) || !title || !Number.isFinite(expires)) throw Error('Invalid Dexerto row');
     // A date without a time is treated conservatively as midnight UTC.
     codes.push({code,title,expired:false,expires_at:new Date(expires).toISOString()});
@@ -44,34 +56,53 @@ export async function importCodes(feed, {fetcher, now = new Date()} = {}) {
       return {ok:true,text:async()=>stdout};
     };
   }
-  let codes;
-  let source = 'NightLight';
-  let sourceUrl = 'https://nightlight.gg/codes';
-  try {
-    const response = await fetcher(sourceUrl, {signal:AbortSignal.timeout(30000)});
-    if (!response.ok) throw Error('NightLight HTTP ' + response.status);
-    codes = parseCodes(await response.text());
-  } catch (error) {
-    console.warn('NightLight unavailable; checking Dexerto');
-    const response = await fetcher(dexerto, {signal:AbortSignal.timeout(30000)});
-    if (!response.ok) throw Error('Dexerto HTTP ' + response.status);
-    codes = parseDexerto(await response.text());
-    source = 'Dexerto';
-    sourceUrl = dexerto;
+  const sources = [
+    {name:'NightLight', url:nightlight, parse:parseCodes},
+    {name:'Dexerto', url:dexerto, parse:html=>parseDexerto(html, now)}
+  ];
+  const results = await Promise.allSettled(sources.map(async ({name, url, parse}) => {
+    const response = await fetcher(url, {signal:AbortSignal.timeout(30000)});
+    if (!response.ok) throw Error(name + ' HTTP ' + response.status);
+    return parse(await response.text());
+  }));
+  const available = sources.filter(({name}, index) => {
+    if (results[index].status === 'fulfilled') return true;
+    console.warn(name + ' code check failed: ' + results[index].reason.message);
+    return false;
+  });
+  if (!available.length) throw Error('Both code sources are unavailable');
+
+  const next = structuredClone(feed);
+  next.items = next.items.filter(item => {
+    if (!sources.some(({name}) => item.id.startsWith(name.toLowerCase() + '-'))) return true;
+    return (!item.expires || Date.parse(item.expires) > now.getTime()) &&
+      !available.some(({name}) => item.id.startsWith(name.toLowerCase() + '-'));
+  });
+  const seen = new Set(next.items.filter(item => item.type === 'code')
+    .flatMap(item => item.codes || (item.code ? [item.code] : []))
+    .map(code => code.trim().toUpperCase()));
+  for (const [index, result] of results.entries()) {
+    if (result.status !== 'fulfilled') continue;
+    const {name, url} = sources[index];
+    appendSourceCodes(next, feed, result.value, seen, now, name, url);
   }
+  return validateFeed(next);
+}
+
+function appendSourceCodes(next, feed, codes, seen, now, source, sourceUrl) {
   const groups = new Map();
   for (const entry of codes) {
     if (entry.expired || entry.platform) continue;
     const expires = entry.no_expiry ? '' : entry.expires_at;
     if (expires && (!Number.isFinite(Date.parse(expires)) || Date.parse(expires) <= now.getTime())) continue;
-    if (!entry.code.trim() || entry.code.length > 100) throw Error('Invalid code');
+    const code = entry.code.trim().toUpperCase();
+    if (!code || code.length > 100) throw Error('Invalid code');
+    if (seen.has(code)) continue;
+    seen.add(code);
     const key = expires || 'permanent';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(entry);
   }
-  const next = structuredClone(feed);
-  next.items = next.items.filter(item => !item.id.startsWith('dexerto-') &&
-    (!item.id.startsWith('nightlight-') || (source === 'Dexerto' && !item.expires)));
   for (const [expiry, entries] of groups) {
     for (let index = 0; index < entries.length; index += 30) {
       const chunk = entries.slice(index, index + 30);
@@ -89,5 +120,4 @@ export async function importCodes(feed, {fetcher, now = new Date()} = {}) {
     }
   }
   console.log('Code check completed via ' + source + ': ' + [...groups.values()].flat().length);
-  return validateFeed(next);
 }

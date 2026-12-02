@@ -39,3 +39,32 @@ test('fallback filters dated expired codes and preserves permanent NightLight re
   assert.deepEqual(next.items[1].codes,['ACTIVE']);
   assert.match(next.items[1].bodyRu,/Dexerto/);
 });
+
+test('Dexerto adds a January code without a year even when NightLight is available', async () => {
+  const html='<table><tr><th>Reward</th><th>Expiry Date</th></tr>' +
+    '<tr><td><strong>HARTSHORNE</strong> <span>NEW</span></td><td>Bunny Ride Charm</td><td>January 27</td></tr>' +
+    '<tr><td><strong>code1</strong></td><td>Reward</td><td>December 31, 2026</td></tr></table>';
+  const fetcher = async url => ({ok:true,text:async()=>url.includes('nightlight')?page():html});
+  const feed = {version:1,items:[]};
+  assert.equal(parseDexerto(html.replace('HARTSHORNE</strong> <span>NEW</span>',
+    'HARTSHORNE<span>NEW</span></strong>'), new Date('2026-12-02T07:00:00Z'))[0].code,'HARTSHORNE');
+  const next = await importCodes(feed,{fetcher,now:new Date('2026-12-02T07:00:00Z')});
+  const added = next.items.find(item => item.codes.includes('HARTSHORNE'));
+  assert.equal(added.expires,'2027-01-27T00:00:00.000Z');
+  assert.equal(next.items.flatMap(item=>item.codes).filter(code=>code.toUpperCase()==='CODE1').length,1);
+  const later = await importCodes(next,{fetcher,now:new Date('2027-02-01T07:00:00Z')});
+  assert.ok(!later.items.some(item=>item.codes.includes('HARTSHORNE')));
+});
+
+test('a failed source keeps its active cached codes and clears expired entries', async () => {
+  const saved = {id:'dexerto-jan',type:'code',published:'2026-12-01T00:00:00Z',
+    expires:'2027-01-27T00:00:00Z',codes:['HARTSHORNE','CODE1']};
+  const expired = {...saved,id:'dexerto-old',expires:'2026-12-01T01:00:00Z',codes:['ENDED']};
+  const next = await importCodes({version:1,items:[saved,expired]},{
+    now:new Date('2026-12-02T07:00:00Z'),
+    fetcher:async url=>url.includes('nightlight')?{ok:true,text:async()=>page()}:{ok:false,status:503}
+  });
+  assert.deepEqual(next.items[0],saved);
+  assert.ok(!next.items.some(item=>item.codes.includes('ENDED')));
+  assert.equal(next.items.flatMap(item=>item.codes).filter(code=>code==='CODE1').length,1);
+});
