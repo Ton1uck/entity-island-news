@@ -263,6 +263,40 @@
       "officialTranslationsChecked": true
     },
     {
+      "id": "dexerto-2027-01-11T00-00-00-000Z-0",
+      "type": "code",
+      "published": "2026-12-14T22:44:35.844Z",
+      "titleRu": "Коды Dead by Daylight",
+      "titleEn": "Dead by Daylight codes",
+      "bodyRu": "Активны по данным Dexerto. Проверено 2026-12-14.\nSCOOBY — Scooby Snack Charm, Scooby's Collar Tag Charm",
+      "bodyEn": "Active according to Dexerto. Checked 2026-12-14.\nSCOOBY — Scooby Snack Charm, Scooby's Collar Tag Charm",
+      "url": "https://www.dexerto.com/dead-by-daylight/how-to-redeem-dead-by-deadlight-codes-1664016/",
+      "pinned": false,
+      "codes": [
+        "SCOOBY"
+      ],
+      "code": "SCOOBY",
+      "expires": "2027-01-11T00:00:00.000Z"
+    },
+    {
+      "id": "dexerto-2026-12-31T00-00-00-000Z-0",
+      "type": "code",
+      "published": "2026-11-29T17:25:42.692Z",
+      "titleRu": "Коды Dead by Daylight",
+      "titleEn": "Dead by Daylight codes",
+      "bodyRu": "Активны по данным Dexerto. Проверено 2026-12-14.\nSANTACLOWNBNR — Santa's Best Effort Banner\nDBDXHS — 200k Bloodpoints\nDBDXHH — 200k Bloodpoints",
+      "bodyEn": "Active according to Dexerto. Checked 2026-12-14.\nSANTACLOWNBNR — Santa's Best Effort Banner\nDBDXHS — 200k Bloodpoints\nDBDXHH — 200k Bloodpoints",
+      "url": "https://www.dexerto.com/dead-by-daylight/how-to-redeem-dead-by-deadlight-codes-1664016/",
+      "pinned": false,
+      "codes": [
+        "SANTACLOWNBNR",
+        "DBDXHS",
+        "DBDXHH"
+      ],
+      "code": "SANTACLOWNBNR",
+      "expires": "2026-12-31T00:00:00.000Z"
+    },
+    {
       "id": "dexerto-2027-01-01T00-00-00-000Z-0",
       "type": "code",
       "published": "2026-12-08T05:04:03.890Z",
@@ -277,40 +311,6 @@
       ],
       "code": "HARTSHORNE",
       "expires": "2027-01-01T00:00:00.000Z"
-    },
-    {
-      "id": "dexerto-2026-12-31T00-00-00-000Z-0",
-      "type": "code",
-      "published": "2026-11-29T17:25:42.692Z",
-      "titleRu": "Коды Dead by Daylight",
-      "titleEn": "Dead by Daylight codes",
-      "bodyRu": "Активны по данным Dexerto. Проверено 2026-12-14.\nDBDXHS — 200k Bloodpoints\nDBDXHH — 200k Bloodpoints\nDBDDY — 200k Bloodpoints",
-      "bodyEn": "Active according to Dexerto. Checked 2026-12-14.\nDBDXHS — 200k Bloodpoints\nDBDXHH — 200k Bloodpoints\nDBDDY — 200k Bloodpoints",
-      "url": "https://www.dexerto.com/dead-by-daylight/how-to-redeem-dead-by-deadlight-codes-1664016/",
-      "pinned": false,
-      "codes": [
-        "DBDXHS",
-        "DBDXHH",
-        "DBDDY"
-      ],
-      "code": "DBDXHS",
-      "expires": "2026-12-31T00:00:00.000Z"
-    },
-    {
-      "id": "dexerto-2027-10-01T00-00-00-000Z-0",
-      "type": "code",
-      "published": "2026-12-08T05:04:03.890Z",
-      "titleRu": "Коды Dead by Daylight",
-      "titleEn": "Dead by Daylight codes",
-      "bodyRu": "Активны по данным Dexerto. Проверено 2026-12-14.\nROADTRIP — Dark Bomber Torso for Shane Wiigwaas",
-      "bodyEn": "Active according to Dexerto. Checked 2026-12-14.\nROADTRIP — Dark Bomber Torso for Shane Wiigwaas",
-      "url": "https://www.dexerto.com/dead-by-daylight/how-to-redeem-dead-by-deadlight-codes-1664016/",
-      "pinned": false,
-      "codes": [
-        "ROADTRIP"
-      ],
-      "code": "ROADTRIP",
-      "expires": "2027-10-01T00:00:00.000Z"
     }
   ]
 }
