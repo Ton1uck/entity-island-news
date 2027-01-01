@@ -268,8 +268,8 @@
       "published": "2026-12-14T22:44:35.844Z",
       "titleRu": "Коды Dead by Daylight",
       "titleEn": "Dead by Daylight codes",
-      "bodyRu": "Активны по данным Dexerto. Проверено 2026-12-31.\nSCOOBY — Scooby Snack Charm, Scooby's Collar Tag Charm",
-      "bodyEn": "Active according to Dexerto. Checked 2026-12-31.\nSCOOBY — Scooby Snack Charm, Scooby's Collar Tag Charm",
+      "bodyRu": "Активны по данным Dexerto. Проверено 2027-01-01.\nSCOOBY — Scooby Snack Charm, Scooby's Collar Tag Charm",
+      "bodyEn": "Active according to Dexerto. Checked 2027-01-01.\nSCOOBY — Scooby Snack Charm, Scooby's Collar Tag Charm",
       "url": "https://www.dexerto.com/dead-by-daylight/how-to-redeem-dead-by-deadlight-codes-1664016/",
       "pinned": false,
       "codes": [
@@ -277,22 +277,6 @@
       ],
       "code": "SCOOBY",
       "expires": "2027-01-11T00:00:00.000Z"
-    },
-    {
-      "id": "dexerto-2027-01-01T00-00-00-000Z-0",
-      "type": "code",
-      "published": "2026-12-08T05:04:03.890Z",
-      "titleRu": "Коды Dead by Daylight",
-      "titleEn": "Dead by Daylight codes",
-      "bodyRu": "Активны по данным Dexerto. Проверено 2026-12-31.\nHARTSHORNE — Bunny Ride Charm",
-      "bodyEn": "Active according to Dexerto. Checked 2026-12-31.\nHARTSHORNE — Bunny Ride Charm",
-      "url": "https://www.dexerto.com/dead-by-daylight/how-to-redeem-dead-by-deadlight-codes-1664016/",
-      "pinned": false,
-      "codes": [
-        "HARTSHORNE"
-      ],
-      "code": "HARTSHORNE",
-      "expires": "2027-01-01T00:00:00.000Z"
     }
   ]
 }
